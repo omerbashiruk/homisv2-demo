@@ -1,4 +1,4 @@
-import type { Fund } from '../../core/api-client';
+import type { Fund } from '@homis/core';
 import { classify, classLabel, cssVars, fundColor } from '../lib/format';
 
 interface Props {

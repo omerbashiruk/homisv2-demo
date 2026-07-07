@@ -26,9 +26,9 @@ import {
   undoDonation,
   type Fund,
   type FundType,
-} from '../src/core/api-client';
-import { DEMO_MOSQUE_ID } from '../src/core/mock-data';
-import { formatGBP } from '../src/db/money';
+} from '@homis/core';
+import { DEMO_MOSQUE_ID } from '@homis/core';
+import { formatGBP } from '@homis/core';
 
 function heading(title: string): void {
   console.log(`\n=== ${title} ===`);

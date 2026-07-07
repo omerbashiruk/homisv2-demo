@@ -24,6 +24,7 @@ import type {
   OnboardResult,
   PaymentResult,
   ReaderStatus,
+  RecordTapDonationInput,
   RefundResult,
   Report,
   Session,
@@ -60,6 +61,9 @@ export class HttpBackend implements Backend {
   // ---- Donations ----
   donate(sessionId: UUID, input: DonateInput): Promise<DonationResult> {
     return this.request('POST', `/session/${encodeURIComponent(sessionId)}/donate`, input);
+  }
+  recordTapDonation(sessionId: UUID, input: RecordTapDonationInput): Promise<DonationResult> {
+    return this.request('POST', `/session/${encodeURIComponent(sessionId)}/record_tap`, input);
   }
   undoDonation(donationId: UUID): Promise<UndoResult> {
     return this.request('POST', `/donation/${encodeURIComponent(donationId)}/undo`);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getDashboard, getFunds, type Dashboard, type Fund } from '../../core/api-client';
+import { getDashboard, getFunds, type Dashboard, type Fund } from '@homis/core';
 import { Reports } from './Reports';
 import { RestrictedTab } from './Tabs';
 import { OptionsTab, TeamTab } from './ManageTabs';

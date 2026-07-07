@@ -13,8 +13,12 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@homis/core": ["packages/core/src/index.ts"]
+    }
   },
-  "include": ["src", "scripts", "prisma"],
-  "exclude": ["node_modules", "dist", "src/ui"]
+  "include": ["src", "scripts", "prisma", "packages/core/src"],
+  "exclude": ["node_modules", "dist", "src/ui", "apps"]
 }

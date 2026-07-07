@@ -1,9 +1,12 @@
 {
-  "name": "ramadan-close",
+  "name": "homis",
   "version": "0.0.0",
   "private": true,
-  "description": "Ramadan Close — donation platform for UK mosques. Dev A: the Engine. Dev B: the Experience (src/ui).",
+  "description": "Homis — donation platform for UK mosques. Web app + Fastify engine (this root) and a native Tap-to-Pay operator app (apps/mobile), sharing @homis/core.",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
     "node": ">=20"
   },

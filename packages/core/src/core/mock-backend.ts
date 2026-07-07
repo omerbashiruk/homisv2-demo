@@ -2,7 +2,7 @@
  * In-memory implementation of the Backend contract. This is what Dev B builds
  * against in Step 0. It exercises the REAL domain logic — fund validation,
  * idempotent donate, classification-aware aggregation, billing state, async
- * receipts — just with fixtures instead of Postgres/Zettle/Stripe.
+ * receipts — just with fixtures instead of Postgres/Stripe.
  *
  * Deterministic test hooks for the donate path (so Dev B can drive every branch):
  *   amountPence === 1  → declined  (persists a failed attempt)
@@ -47,6 +47,7 @@ import type {
   Operator,
   PaymentResult,
   ReaderStatus,
+  RecordTapDonationInput,
   RefundResult,
   Report,
   ReportFundLine,
@@ -61,6 +62,12 @@ import type {
 } from './types';
 
 const nowIso = (): string => new Date().toISOString();
+
+/** Card-present settlement metadata attached to a Donation by a real Tap-to-Pay charge. */
+type CardPresentMeta = Pick<
+  Donation,
+  'paymentIntentId' | 'chargeId' | 'paymentMethod' | 'cardBrand' | 'cardLast4' | 'feePence' | 'netPence' | 'currency'
+>;
 
 export class MockBackend implements Backend {
   private readonly store: Store;
@@ -152,9 +159,51 @@ export class MockBackend implements Backend {
       return { status: 'declined', draftRef, reason: result.reason ?? 'card_declined' };
     }
 
-    const donation = this.persistDonation(session, input, 'confirmed', result.zettleTxnId);
+    const donation = this.persistDonation(session, input, 'confirmed', result.providerTxnId);
     if (input.idempotencyKey) this.store.idempotency.set(input.idempotencyKey, donation.id);
     this.queueReceipt(session, input, donation);
+    return { status: 'confirmed', donation };
+  }
+
+  async recordTapDonation(sessionId: UUID, input: RecordTapDonationInput): Promise<DonationResult> {
+    const session = this.sessionOrThrow(sessionId);
+    if (session.status === 'closed') throw conflict('session is closed');
+    if (!Number.isInteger(input.amountPence) || input.amountPence <= 0) {
+      throw validation('amountPence must be a positive integer (pence)');
+    }
+    if (!input.paymentIntentId) throw validation('paymentIntentId is required');
+    const funds = this.fundsForMosque(session.mosqueId);
+    if (!validateFundAgainst(funds, input.fundId, session.mosqueId)) {
+      throw validation('fund does not belong to this mosque');
+    }
+
+    // Idempotent by PaymentIntent: the device (optimistic) and the webhook
+    // (durable) both call this — neither must double-record.
+    const piKey = `pi:${input.paymentIntentId}`;
+    const existingId = this.store.idempotency.get(piKey);
+    if (existingId) {
+      const existing = this.store.donations.get(existingId);
+      if (existing) return { status: 'confirmed', donation: existing };
+    }
+
+    const donation = this.persistDonation(
+      session,
+      { fundId: input.fundId, amountPence: input.amountPence, donor: input.donor },
+      'confirmed',
+      input.providerTxnId ?? input.chargeId ?? input.paymentIntentId,
+      {
+        paymentIntentId: input.paymentIntentId,
+        chargeId: input.chargeId,
+        paymentMethod: input.paymentMethod ?? 'card_present',
+        cardBrand: input.cardBrand,
+        cardLast4: input.cardLast4,
+        feePence: input.feePence,
+        netPence: input.netPence,
+        currency: input.currency ?? 'gbp',
+      },
+    );
+    this.store.idempotency.set(piKey, donation.id);
+    this.queueReceipt(session, { fundId: input.fundId, amountPence: input.amountPence, donor: input.donor }, donation);
     return { status: 'confirmed', donation };
   }
 
@@ -177,13 +226,13 @@ export class MockBackend implements Backend {
       throw conflict('only confirmed donations can be refunded');
     }
 
-    const refund = await sandboxReader.refund(donation.zettleTxnId, donation.amountPence);
+    const refund = await sandboxReader.refund(donation.providerTxnId, donation.amountPence);
     this.store.donations.set(donation.id, { ...donation, status: 'refunded' });
     return {
       donationId,
       status: 'refunded',
       refundedPence: donation.amountPence,
-      zettleRefundId: refund.refundId,
+      providerRefundId: refund.refundId,
     };
   }
 
@@ -278,7 +327,7 @@ export class MockBackend implements Backend {
             amountPence: donation.amountPence,
             status: donation.status,
             giftAidEligible: donation.giftAidEligible,
-            zettleTxnId: donation.zettleTxnId,
+            providerTxnId: donation.providerTxnId,
           };
         }),
       },
@@ -800,7 +849,8 @@ export class MockBackend implements Backend {
     session: Session,
     input: DonateInput,
     status: Donation['status'],
-    zettleTxnId: string | undefined,
+    providerTxnId: string | undefined,
+    meta?: CardPresentMeta,
   ): Donation {
     const fund = findFund(this.fundsForMosque(session.mosqueId), input.fundId);
     const donorId = this.upsertDonor(session.mosqueId, input);
@@ -811,10 +861,11 @@ export class MockBackend implements Backend {
       fundName: fund?.name ?? input.fundId,
       donorId,
       amountPence: input.amountPence,
-      zettleTxnId,
+      providerTxnId,
       status,
       giftAidEligible: Boolean(input.donor?.giftAidDeclaration),
       createdAt: nowIso(),
+      ...meta,
     };
     this.store.donations.set(donation.id, donation);
     return donation;

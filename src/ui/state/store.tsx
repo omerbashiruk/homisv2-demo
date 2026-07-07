@@ -28,7 +28,7 @@ import {
   type Fund,
   type Session,
   type SessionState,
-} from '../../core/api-client';
+} from '@homis/core';
 import { delay, newIdempotencyKey } from '../lib/demo';
 
 type Phase = 'collecting' | 'processing' | 'confirm' | 'declined';

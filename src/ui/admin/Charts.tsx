@@ -1,4 +1,4 @@
-import type { Treasury } from '../../core/api-client';
+import type { Treasury } from '@homis/core';
 import { formatGBP } from '../lib/format';
 
 const BUCKET_COLOR: Record<string, string> = {

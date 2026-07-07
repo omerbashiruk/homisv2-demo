@@ -24,6 +24,7 @@ import type {
   OnboardResult,
   PaymentResult,
   ReaderStatus,
+  RecordTapDonationInput,
   RefundResult,
   Report,
   Session,
@@ -54,6 +55,8 @@ export interface Backend {
 
   // Donations (the critical path, §3)
   donate(sessionId: UUID, input: DonateInput): Promise<DonationResult>;
+  /** Record a tap already charged on the device (Tap to Pay); idempotent by paymentIntentId. */
+  recordTapDonation(sessionId: UUID, input: RecordTapDonationInput): Promise<DonationResult>;
   undoDonation(donationId: UUID): Promise<UndoResult>;
   refundDonation(donationId: UUID): Promise<RefundResult>;
 

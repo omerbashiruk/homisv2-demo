@@ -4,7 +4,7 @@
  */
 
 import { PrismaClient } from '@prisma/client';
-import { DEFAULT_FUNDS } from '../src/funds/taxonomy';
+import { DEFAULT_FUNDS } from '@homis/core';
 
 const prisma = new PrismaClient();
 

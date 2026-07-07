@@ -1,4 +1,4 @@
-import type { AccountantExportRow } from '../../core/api-client';
+import type { AccountantExportRow } from '@homis/core';
 import { weekStart } from '../lib/format';
 
 function csvCell(value: string | number): string {
@@ -72,7 +72,7 @@ export function downloadAuditCsv(rows: AccountantExportRow[], label: string): vo
     'Amount (GBP)',
     'Amount (pence)',
     'Status',
-    'Zettle txn',
+    'Provider txn',
   ];
   const csvRows = rows.map((r) => [
     r.donationId,
@@ -82,7 +82,7 @@ export function downloadAuditCsv(rows: AccountantExportRow[], label: string): vo
     (r.amountPence / 100).toFixed(2),
     r.amountPence,
     r.status,
-    r.zettleTxnId ?? '',
+    r.providerTxnId ?? '',
   ]);
   triggerDownload(`ramadan-close-audit-${slug(label)}.csv`, toCsv([header, ...csvRows]), 'text/csv;charset=utf-8');
 }

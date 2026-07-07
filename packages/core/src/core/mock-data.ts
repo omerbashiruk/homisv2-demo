@@ -189,7 +189,7 @@ export function createSeededStore(): Store {
       fundName: fund ? fund.name : spec.fundId,
       donorId: spec.donorId,
       amountPence: spec.amountPence,
-      zettleTxnId: spec.status === 'failed' ? undefined : `zttl_mock_${spec.id}`,
+      providerTxnId: spec.status === 'failed' ? undefined : `sb_mock_${spec.id}`,
       status: spec.status,
       giftAidEligible: spec.giftAidEligible,
       createdAt: spec.createdAt,

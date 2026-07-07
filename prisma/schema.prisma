@@ -1,6 +1,7 @@
-// Ramadan Close — data models (Dev A owns src/db/).
-// Mirrors the §6 ER diagram. Money is ALWAYS stored as integer pence.
-// Run `prisma generate` after install (wired via postinstall), `prisma migrate dev` once a DB is up.
+// Homis — data models (the engine owns prisma/ + src/db/client.ts).
+// Mirrors the §6 ER diagram, extended for real card-present (Tap to Pay) payments.
+// Money is ALWAYS stored as integer pence.
+// Run `prisma generate` after install, `prisma migrate dev` once a DB is up.
 
 generator client {
   provider = "prisma-client-js"
@@ -55,22 +56,51 @@ enum SubscriptionStatus {
   canceled
 }
 
+// How the donor presented their card on the operator's phone (Tap to Pay).
+enum PaymentMethodKind {
+  card_present
+  apple_pay
+  google_pay
+  sandbox
+}
+
+// Lifecycle of a mosque's Stripe Connect (Express) account.
+enum ConnectAccountStatus {
+  none
+  onboarding
+  restricted
+  enabled
+  disabled
+}
+
+enum PayoutStatus {
+  pending
+  in_transit
+  paid
+  failed
+  canceled
+}
+
 // ---------------------------------------------------------------------------
 // Models
 // ---------------------------------------------------------------------------
 
 model Mosque {
-  id                 String             @id @default(uuid())
-  name               String
-  bankAccount        String?            @map("bank_account")
-  stripeCustomerId   String?            @map("stripe_customer_id")
-  subscriptionStatus SubscriptionStatus @default(none) @map("subscription_status")
-  createdAt          DateTime           @default(now()) @map("created_at")
+  id                       String               @id @default(uuid())
+  name                     String
+  bankAccount              String?              @map("bank_account")
+  stripeCustomerId         String?              @map("stripe_customer_id")
+  subscriptionStatus       SubscriptionStatus   @default(none) @map("subscription_status")
+  // The mosque's own Stripe Connect (Express) account — donations settle here.
+  stripeConnectedAccountId String?              @unique @map("stripe_connected_account_id")
+  connectAccountStatus     ConnectAccountStatus @default(none) @map("connect_account_status")
+  createdAt                DateTime             @default(now()) @map("created_at")
 
   operators Operator[]
   funds     Fund[]
   sessions  Session[]
   donors    Donor[]
+  payouts   Payout[]
 
   @@map("mosque")
 }
@@ -147,20 +177,53 @@ model Donation {
   fundId          String         @map("fund_id")
   donorId         String?        @map("donor_id")
   amountPence     Int            @map("amount_pence")
-  zettleTxnId     String?        @map("zettle_txn_id")
+  // Provider transaction id — the Stripe charge id (or sandbox id).
+  providerTxnId   String?        @map("provider_txn_id")
   status          DonationStatus @default(confirmed)
   giftAidEligible Boolean        @default(false) @map("gift_aid_eligible")
   // Internal draft reference — the idempotency key for the donate path (§4.4).
   draftRef        String?        @unique @map("draft_ref")
   createdAt       DateTime       @default(now()) @map("created_at")
 
+  // ---- Card-present settlement metadata (real Stripe taps) ----
+  paymentIntentId String?            @unique @map("payment_intent_id")
+  chargeId        String?            @map("charge_id")
+  paymentMethod   PaymentMethodKind? @map("payment_method")
+  cardBrand       String?            @map("card_brand")
+  cardLast4       String?            @map("card_last4")
+  feePence        Int?               @map("fee_pence")
+  netPence        Int?               @map("net_pence")
+  currency        String?            @default("gbp")
+  payoutId        String?            @map("payout_id")
+
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   fund    Fund    @relation(fields: [fundId], references: [id])
   donor   Donor?  @relation(fields: [donorId], references: [id])
+  payout  Payout? @relation(fields: [payoutId], references: [id])
 
   @@index([sessionId])
   @@index([fundId])
   @@index([donorId])
-  @@index([zettleTxnId])
+  @@index([providerTxnId])
+  @@index([payoutId])
   @@map("donation")
+}
+
+// A Stripe payout from a mosque's connected account to its bank. Reconciles net
+// donations against money that actually reached the mosque.
+model Payout {
+  id             String       @id @default(uuid())
+  mosqueId       String       @map("mosque_id")
+  stripePayoutId String       @unique @map("stripe_payout_id")
+  amountPence    Int          @map("amount_pence")
+  currency       String       @default("gbp")
+  status         PayoutStatus @default(pending)
+  arrivalDate    DateTime?    @map("arrival_date")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  mosque    Mosque     @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  donations Donation[]
+
+  @@index([mosqueId])
+  @@map("payout")
 }

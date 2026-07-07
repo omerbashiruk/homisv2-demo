@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Homis Collect",
+    "slug": "homis-collect",
+    "scheme": "homis",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "org.homis.collect",
+      "supportsTablet": false,
+      "deploymentTarget": "16.7",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Your location associates this phone with your mosque so it can accept in-person donations."
+      }
+    },
+    "android": {
+      "package": "org.homis.collect",
+      "permissions": [
+        "android.permission.NFC",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-dev-client",
+      [
+        "@stripe/stripe-terminal-react-native",
+        {
+          "bluetoothBackgroundMode": false,
+          "locationWhenInUsePermission": "Your location associates this phone with your mosque so it can accept in-person donations.",
+          "tapToPayCheck": true,
+          "appDelegate": true
+        }
+      ]
+    ]
+  }
+}

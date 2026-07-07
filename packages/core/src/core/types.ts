@@ -64,12 +64,27 @@ export interface UpdateFundInput {
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled';
 
+/**
+ * Lifecycle of a mosque's Stripe Connect (Express) account — the account that
+ * actually receives its donations. `enabled` means charges + payouts are live;
+ * `restricted` means Stripe still needs more KYC before it can take its first tap.
+ */
+export type ConnectAccountStatus =
+  | 'none'
+  | 'onboarding'
+  | 'restricted'
+  | 'enabled'
+  | 'disabled';
+
 export interface Mosque {
   id: UUID;
   name: string;
   bankAccount?: string;
   stripeCustomerId?: string;
   subscriptionStatus: SubscriptionStatus;
+  /** The mosque's own Stripe Connect (Express) account — donations settle here. */
+  stripeConnectedAccountId?: string;
+  connectAccountStatus?: ConnectAccountStatus;
 }
 
 export type OperatorRole = 'operator' | 'admin' | 'trustee';
@@ -144,6 +159,18 @@ export interface Session {
  */
 export type DonationStatus = 'confirmed' | 'failed' | 'refunded' | 'voided';
 
+/**
+ * How the donor presented their card on the operator's phone. `card_present` is a
+ * physical contactless card tapped on the device; the wallet kinds are Apple/Google
+ * Pay (which carry their own SCA, so they clear above the £100 contactless ceiling).
+ * `sandbox` is the deterministic dev reader.
+ */
+export type PaymentMethodKind =
+  | 'card_present'
+  | 'apple_pay'
+  | 'google_pay'
+  | 'sandbox';
+
 export interface Donation {
   id: UUID;
   sessionId: UUID;
@@ -152,10 +179,28 @@ export interface Donation {
   fundName: string;
   donorId?: UUID;
   amountPence: Pence;
-  zettleTxnId?: string;
+  /** Provider transaction id — the Stripe charge id (or sandbox id). */
+  providerTxnId?: string;
   status: DonationStatus;
   giftAidEligible: boolean;
   createdAt: ISODateTime;
+
+  // ---- Card-present settlement metadata (populated for real Stripe taps) ----
+  /** Stripe PaymentIntent id (the idempotent unit of the tap). */
+  paymentIntentId?: string;
+  /** Stripe Charge id (set on success; what a refund targets). */
+  chargeId?: string;
+  paymentMethod?: PaymentMethodKind;
+  cardBrand?: string;
+  cardLast4?: string;
+  /** Stripe processing fee in pence (gross − net), reconciled from the BalanceTransaction. */
+  feePence?: Pence;
+  /** Amount that actually lands in the mosque's account (gross − fee). */
+  netPence?: Pence;
+  /** ISO 4217, lower-case (e.g. 'gbp'). Defaults to gbp when omitted. */
+  currency?: string;
+  /** The Stripe payout this donation settled into, once reconciled. */
+  payoutId?: string;
 }
 
 // ---------- Donate flow (the critical path, §3) ----------
@@ -176,6 +221,30 @@ export type DonationResult =
   | { status: 'declined'; draftRef: string; reason: string }
   | { status: 'cancelled'; draftRef: string };
 
+/**
+ * Record a donation whose charge ALREADY happened on the operator's phone via
+ * Tap to Pay (so we do NOT charge again — unlike `donate`, which drives the
+ * reader). Called by both the device (optimistically, for instant confirmation)
+ * and the Stripe webhook (durably); **idempotent by `paymentIntentId`** so the
+ * two never double-record.
+ */
+export interface RecordTapDonationInput {
+  fundId: FundId;
+  amountPence: Pence;
+  /** The Stripe PaymentIntent — the idempotency key for this tap. */
+  paymentIntentId: string;
+  /** Stripe charge id (what a refund targets). */
+  chargeId?: string;
+  providerTxnId?: string;
+  paymentMethod?: PaymentMethodKind;
+  cardBrand?: string;
+  cardLast4?: string;
+  feePence?: Pence;
+  netPence?: Pence;
+  currency?: string;
+  donor?: DonorContact;
+}
+
 export interface UndoResult {
   donationId: UUID;
   status: 'undone';
@@ -185,7 +254,7 @@ export interface RefundResult {
   donationId: UUID;
   status: 'refunded';
   refundedPence: Pence;
-  zettleRefundId?: string;
+  providerRefundId?: string;
 }
 
 // ---------- Reader (operator device) ----------
@@ -274,7 +343,7 @@ export interface AccountantExportRow {
   amountPence: Pence;
   status: DonationStatus;
   giftAidEligible: boolean;
-  zettleTxnId?: string;
+  providerTxnId?: string;
 }
 
 export interface Report {
@@ -402,6 +471,28 @@ export interface Treasury {
   recentDisbursements: Disbursement[];
 }
 
+// ---------- Payouts (Stripe → mosque bank, reconciliation) ----------
+
+export type PayoutStatus = 'pending' | 'in_transit' | 'paid' | 'failed' | 'canceled';
+
+/**
+ * A Stripe payout from a mosque's connected account to its bank. Reconciles the
+ * sum of net donations against money that actually reached the mosque — the
+ * bridge between the donation ledger and `Treasury.expectedBalancePence`.
+ */
+export interface Payout {
+  id: UUID;
+  mosqueId: UUID;
+  /** Stripe payout id (po_...). */
+  stripePayoutId: string;
+  amountPence: Pence;
+  currency: string;
+  status: PayoutStatus;
+  /** Date the money is expected to arrive in the mosque's bank. */
+  arrivalDate?: ISODate;
+  createdAt: ISODateTime;
+}
+
 // ---------- Onboarding (POST /onboard) ----------
 
 export interface OnboardInput {
@@ -438,7 +529,7 @@ export interface BillingStatus {
   subscription: SubscriptionStatus;
   currentPeriodEnd?: ISODateTime;
   addOns: {
-    /** Basis points charged on top of the Zettle rate (optional add-on). */
+    /** Basis points charged on top of the processing rate (optional add-on). */
     perTransactionFeeBps?: number;
     /** Fee per HMRC Gift Aid submission (optional add-on). */
     giftAidFeePence?: Pence;

@@ -12,7 +12,7 @@ import {
   type FundType,
   type TeamMember,
   type TeamRole,
-} from '../../core/api-client';
+} from '@homis/core';
 import { classLabel } from '../lib/format';
 
 const FUND_TYPES: Array<{ value: FundType; label: string }> = [

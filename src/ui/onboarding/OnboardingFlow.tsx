@@ -7,7 +7,7 @@ import {
   type OnboardResult,
   type PaymentResult,
   type SubscriptionResult,
-} from '../../core/api-client';
+} from '@homis/core';
 import { formatGBP } from '../lib/format';
 
 const STEPS = ['Register', 'Funds', 'Billing', 'Ready'];
@@ -211,10 +211,10 @@ export function OnboardingFlow({ onFinish }: { onFinish?: (handoff: OnboardHando
           <div className="pair-state" style={{ textAlign: 'left' }}>
             <div className="reader-icon" />
             <div className="grow">
-              <strong>One last thing — your card reader</strong>
+              <strong>One last thing — Tap to Pay</strong>
               <div className="muted">
-                Pair your Zettle reader to the operator’s phone in the Zettle app (over Bluetooth). It then
-                works automatically on the collecting screen — there’s nothing to set up here.
+                Install the Homis Collect app on the operator’s phone and sign in. The phone itself becomes
+                the card reader — donors tap a card, phone or watch on it. No extra hardware to pair.
               </div>
             </div>
           </div>

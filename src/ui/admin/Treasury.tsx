@@ -9,7 +9,7 @@ import {
   type AccountantExportRow,
   type Treasury as TreasuryData,
   type TreasuryPot,
-} from '../../core/api-client';
+} from '@homis/core';
 import { formatGBP, shortDate } from '../lib/format';
 import { BalanceComposition } from './Charts';
 

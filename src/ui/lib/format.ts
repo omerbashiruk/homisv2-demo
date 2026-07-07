@@ -4,7 +4,7 @@
  */
 
 import type { CSSProperties } from 'react';
-import type { Fund, FundType } from '../../core/api-client';
+import type { Fund, FundType } from '@homis/core';
 
 /** Build a style object that includes CSS custom properties (e.g. --tile-color). */
 export function cssVars(vars: Record<string, string | number>): CSSProperties {

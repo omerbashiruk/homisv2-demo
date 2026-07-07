@@ -33,6 +33,7 @@ import type {
   OnboardResult,
   PaymentResult,
   ReaderStatus,
+  RecordTapDonationInput,
   RefundResult,
   Report,
   Session,
@@ -88,6 +89,9 @@ export function closeSession(sessionId: UUID): Promise<Session> {
 
 export function donate(sessionId: UUID, input: DonateInput): Promise<DonationResult> {
   return backend.donate(sessionId, input);
+}
+export function recordTapDonation(sessionId: UUID, input: RecordTapDonationInput): Promise<DonationResult> {
+  return backend.recordTapDonation(sessionId, input);
 }
 export function undoDonation(donationId: UUID): Promise<UndoResult> {
   return backend.undoDonation(donationId);
@@ -183,6 +187,7 @@ export const apiClient = {
   getSession,
   closeSession,
   donate,
+  recordTapDonation,
   undoDonation,
   refundDonation,
   pairReader,

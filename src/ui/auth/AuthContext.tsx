@@ -7,7 +7,7 @@
  *   admin   → a team member with dashboard access (treasurer / trustee)
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { COLLECTING_OPERATOR_ID, DEMO_MOSQUE_ID } from '../../core/api-client';
+import { COLLECTING_OPERATOR_ID, DEMO_MOSQUE_ID } from '@homis/core';
 
 export interface CollectAuth {
   kind: 'collect';

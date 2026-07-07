@@ -4,7 +4,7 @@
  *   - Subscription    → recurring annual Stripe Subscription, billed before Ramadan.
  * Optional add-ons (design now, ship later): per-transaction fee, Gift Aid fee.
  *
- * Stripe handles PCI/card storage exactly as Zettle does for donations — we
+ * Stripe handles PCI/card storage for donations — we
  * never store raw card numbers. In Step 0 a stub returns correctly-shaped
  * results so Dev B can build the billing UI; swap for the real Stripe SDK later.
  */

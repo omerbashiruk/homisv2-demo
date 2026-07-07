@@ -34,9 +34,9 @@ export function Landing() {
             Every donation, <span className="gold">born</span> in the right fund.
           </h1>
           <p className="mk-sub">
-            A card reader and a phone. Your volunteer taps the fund, the donor taps their card, and the
-            gift is recorded — already split into Zakat, Sadaqah, building fund and more. No spreadsheets,
-            no end-of-night guesswork.
+            Just your phone — no reader to buy. Your volunteer taps the fund, the donor taps their card or
+            phone, and the gift is recorded — already split into Zakat, Sadaqah, building fund and more.
+            No spreadsheets, no end-of-night guesswork.
           </p>
           <div className="mk-hero-cta">
             <Link to="/register" className="btn btn-primary btn-lg">
@@ -58,7 +58,7 @@ export function Landing() {
         <h2 className="mk-h2">Three taps, classified for life</h2>
         <div className="mk-steps">
           <Step n={1} title="Tap the fund" body="The operator picks the donation option on a big, glanceable button. It stays selected for the next donor." />
-          <Step n={2} title="Donor taps their card" body="The Zettle reader takes the payment. Card details never touch the app — Zettle and Stripe handle PCI." />
+          <Step n={2} title="Donor taps your phone" body="They tap a card, phone or watch right on the operator's phone — no extra reader. Card details never touch the app; Stripe handles PCI." />
           <Step n={3} title="Born classified" body="The donation is saved already tagged to its fund — restricted, unrestricted or pass-through — with a receipt on its way." />
         </div>
       </section>
@@ -105,7 +105,7 @@ export function Landing() {
           </div>
           <div className="mk-trust-stat">
             <div className="big gold">£0</div>
-            <div>card data stored by us — Zettle and Stripe handle PCI compliance.</div>
+            <div>card data stored by us — Stripe handles PCI compliance.</div>
           </div>
         </div>
       </section>

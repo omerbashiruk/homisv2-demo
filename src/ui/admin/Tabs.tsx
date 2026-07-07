@@ -1,4 +1,4 @@
-import type { Dashboard, Fund } from '../../core/api-client';
+import type { Dashboard, Fund } from '@homis/core';
 import { formatGBP } from '../lib/format';
 
 /* ----------------------------- Restricted funds ---------------------------- */

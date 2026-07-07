@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getReport, type AccountantExportRow } from '../../core/api-client';
+import { getReport, type AccountantExportRow } from '@homis/core';
 import { formatGBP, shortDate, weekLabel, weekStart } from '../lib/format';
 import { aggregateByTypeWeek, downloadAuditCsv, downloadTypeWeekCsv } from './exports';
 

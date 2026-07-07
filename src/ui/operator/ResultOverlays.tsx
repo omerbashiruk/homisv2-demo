@@ -1,4 +1,4 @@
-import type { Donation } from '../../core/api-client';
+import type { Donation } from '@homis/core';
 import { formatGBP } from '../lib/format';
 
 type Phase = 'collecting' | 'processing' | 'confirm' | 'declined';
