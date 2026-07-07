@@ -1,5 +1,17 @@
+import { useEffect, useState } from 'react';
 import { cssVars } from '../lib/format';
 import { Link } from '../router';
+
+const TICKER_ITEMS: Array<{ amt: string; fund: string; when: string; color: string }> = [
+  { amt: '£50.00', fund: 'Zakat', when: 'just now', color: 'var(--fund-zakat)' },
+  { amt: '£20.00', fund: 'Sadaqah', when: '1m ago', color: 'var(--fund-sadaqah)' },
+  { amt: '£100.00', fund: 'Building fund', when: '3m ago', color: 'var(--fund-building)' },
+  { amt: '£10.00', fund: 'Fitrah', when: '4m ago', color: 'var(--fund-zakat_al_fitr)' },
+  { amt: '£75.00', fund: 'Zakat', when: '6m ago', color: 'var(--fund-zakat)' },
+  { amt: '£30.00', fund: 'Fidyah', when: '8m ago', color: 'var(--fund-fidyah_kaffarah)' },
+  { amt: '£200.00', fund: 'Building fund', when: '11m ago', color: 'var(--fund-building)' },
+  { amt: '£15.00', fund: 'Sadaqah', when: '13m ago', color: 'var(--fund-sadaqah)' },
+];
 
 export function Landing() {
   return (
@@ -49,9 +61,21 @@ export function Landing() {
           <div className="mk-trust-line">Built for UK mosques · Charity Commission ready · Gift Aid aware</div>
         </div>
         <div className="mk-hero-art">
-          <PhoneConfirm />
+          <HeroPhone />
         </div>
       </section>
+
+      {/* Ticker */}
+      <div className="mk-ticker">
+        <div className="mk-ticker-track">
+          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((t, i) => (
+            <span className="mk-ticker-item" key={i}>
+              <span className="dot" style={{ background: t.color }} />
+              <strong>{t.amt}</strong> {t.fund} <span className="when">· {t.when}</span>
+            </span>
+          ))}
+        </div>
+      </div>
 
       {/* How it works */}
       <section id="how" className="mk-section">
@@ -172,15 +196,62 @@ function Feature({ icon, title, body }: { icon: string; title: string; body: str
 
 /* ---- Product mockups (the real design language, posed statically) ---- */
 
-function PhoneConfirm() {
+const HERO_TILES: Array<{ name: string; type: string; tag: string }> = [
+  { name: 'Zakat', type: 'zakat', tag: 'Restricted' },
+  { name: 'Sadaqah', type: 'sadaqah', tag: 'Unrestricted' },
+  { name: 'Building', type: 'building', tag: 'Restricted' },
+  { name: 'Fitrah', type: 'zakat_al_fitr', tag: 'Restricted' },
+];
+
+function HeroPhone() {
+  const [phase, setPhase] = useState<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setPhase((p) => ((p + 1) % 3) as 0 | 1 | 2), 2600);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <div className="phone">
-      <div className="phone-screen confirm">
-        <div className="mini-tick">✓</div>
-        <div className="mini-amount">£50.00</div>
-        <div className="mini-fund">Zakat</div>
-        <div className="mini-note">Donation confirmed</div>
-      </div>
+      {phase === 0 && (
+        <div className="phone-screen picker">
+          <div className="mini-total">
+            <span>Collected today</span>
+            <strong>£1,240.00</strong>
+          </div>
+          <div className="mini-grid">
+            {HERO_TILES.map((t, i) => (
+              <div
+                key={t.name}
+                className={`mini-tile${i === 0 ? ' sel' : ''}`}
+                style={cssVars({ '--tile-color': `var(--fund-${t.type})` })}
+              >
+                <span className="mini-tile-name">{t.name}</span>
+                <span className="mini-tile-tag">{t.tag}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {phase === 1 && (
+        <div className="phone-screen waiting">
+          <div className="waiting-pulse">✋</div>
+          <div className="waiting-title">Present the phone</div>
+          <div className="waiting-fund">Zakat · £50.00</div>
+          <div className="waiting-spinner">
+            <span className="ring" />
+            <span>Waiting for tap…</span>
+          </div>
+        </div>
+      )}
+      {phase === 2 && (
+        <div className="phone-screen confirm">
+          <div className="mini-tick">✓</div>
+          <div className="mini-amount">£50.00</div>
+          <div className="mini-fund">Zakat</div>
+          <div className="mini-note">Donation confirmed</div>
+        </div>
+      )}
     </div>
   );
 }
